@@ -10,3 +10,6 @@ pytest
 joblib
 jupyterlab
 httpx
+google-genai
+python-dotenv
+
