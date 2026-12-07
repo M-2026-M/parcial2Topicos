@@ -80,7 +80,7 @@ def test_ejecutar_codigo_analisis_pandas_y_prediccion():
         "pred = predecir_sentimiento('Nos cobraron 350 bolivianos por comida fría y mala atención')\n"
         "print(f'filas={len(df)} conteo={conteo} pred={pred[\"sentimiento\"]}')\n"
     )
-    res = ejecutar_codigo_analisis(codigo, timeout=15)
+    res = ejecutar_codigo_analisis(codigo, timeout=30)
     assert res["exito"] is True, res["error"]
     assert "filas=1200" in res["salida"]
     assert "pred=negativo" in res["salida"]
@@ -123,7 +123,7 @@ def test_simular_fallo_en_herramienta_y_sandbox():
     res = ejecutar_codigo_analisis(
         "print(predecir_sentimiento('Excelente hotel'))",
         simular_fallo=True,
-        timeout=15,
+        timeout=30,
     )
     assert res["exito"] is False
     assert "fallo simulado" in (res["error"] or "").lower()

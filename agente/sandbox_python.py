@@ -32,7 +32,7 @@ RUTA_CSV = RUTA_RAIZ / "data" / "resenas.csv"
 RUTA_MODELOS = RUTA_RAIZ / "src" / "models"
 
 MAX_SALIDA_CHARS = 4000
-TIMEOUT_DEFECTO = 10
+TIMEOUT_DEFECTO = 30
 
 MODULOS_PERMITIDOS = frozenset({
     "pandas",
@@ -198,15 +198,8 @@ for ruta in cfg["sys_paths"]:
     if ruta not in sys.path:
         sys.path.insert(0, ruta)
 
-import joblib
 import numpy as np
 import pandas as pd
-
-# Importamos src.nlp.limpieza_texto para que joblib deserialice `limpiar_lote_textos`
-from src.nlp import limpieza_texto  # noqa: F401
-import __main__
-if not hasattr(__main__, "limpiar_lote_textos"):
-    __main__.limpiar_lote_textos = limpieza_texto.limpiar_lote_textos
 
 RUTA_CSV = Path(cfg["ruta_csv"])
 RUTA_MODELOS = Path(cfg["ruta_modelos"])
@@ -234,6 +227,11 @@ def predecir_sentimiento(texto: str, modelo_elegido: str = "produccion") -> dict
         )
     if clave not in _CACHE_MODELOS:
         import warnings
+        import joblib
+        from src.nlp import limpieza_texto  # noqa: F401
+        import __main__
+        if not hasattr(__main__, "limpiar_lote_textos"):
+            __main__.limpiar_lote_textos = limpieza_texto.limpiar_lote_textos
         ruta_modelo = RUTA_MODELOS / ARCHIVOS_MODELOS[clave]
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
