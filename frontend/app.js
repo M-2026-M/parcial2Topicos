@@ -664,9 +664,11 @@ function inicializarAplicacion() {
     if (evento.key === "Enter" && evento.ctrlKey) analizarResena();
   });
 
-  document.querySelectorAll(".boton-ejemplo").forEach(boton => {
+  document.querySelectorAll(".boton-ejemplo[data-ejemplo]").forEach(boton => {
     boton.addEventListener("click", () => {
-      areaTexto.value = EJEMPLOS_RAPIDOS[boton.dataset.ejemplo];
+      const ejemplo = EJEMPLOS_RAPIDOS[boton.dataset.ejemplo];
+      if (!ejemplo) return;
+      areaTexto.value = ejemplo;
       actualizarContadorTexto();
       analizarResena();
     });

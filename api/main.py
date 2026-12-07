@@ -12,6 +12,7 @@ import os
 import sys
 import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import joblib
 from fastapi import FastAPI, HTTPException, Request
@@ -22,9 +23,9 @@ from fastapi.staticfiles import StaticFiles
 
 # Agregamos la raíz del proyecto al path para poder importar `src` y para que joblib
 # encuentre la función `limpiar_lote_textos` usada dentro del pipeline serializado
-RUTA_RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if RUTA_RAIZ not in sys.path:
-    sys.path.insert(0, RUTA_RAIZ)
+RUTA_RAIZ = Path(__file__).resolve().parents[1]
+if str(RUTA_RAIZ) not in sys.path:
+    sys.path.insert(0, str(RUTA_RAIZ))
 
 from src.nlp.limpieza_texto import procesar_paso_a_paso  # noqa: E402
 from agente.comun.config import ErrorConfiguracion  # noqa: E402
@@ -40,9 +41,9 @@ from api.esquemas import (  # noqa: E402
     RespuestaAgente,
 )
 
-RUTA_MODELOS = os.path.join(RUTA_RAIZ, "src", "models")
-RUTA_METRICAS = os.path.join(RUTA_MODELOS, "metricas.json")
-RUTA_FRONTEND = os.path.join(RUTA_RAIZ, "frontend")
+RUTA_MODELOS = RUTA_RAIZ / "src" / "models"
+RUTA_METRICAS = RUTA_MODELOS / "metricas.json"
+RUTA_FRONTEND = RUTA_RAIZ / "frontend"
 
 # Archivos serializados que intentamos cargar al iniciar
 ARCHIVOS_MODELOS = {
@@ -184,9 +185,16 @@ def predecir_con_pipeline(modelo, textos: list[str]) -> list[dict]:
 @app.get("/", include_in_schema=False)
 def servir_frontend():
     """Sirve la aplicación web (frontend/index.html) en la ruta raíz."""
-    ruta_index = os.path.join(RUTA_FRONTEND, "index.html")
-    if os.path.exists(ruta_index):
-        return FileResponse(ruta_index, media_type="text/html")
+    ruta_index = RUTA_FRONTEND / "index.html"
+    if ruta_index.exists():
+        return FileResponse(
+            str(ruta_index),
+            media_type="text/html",
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate",
+                "Pragma": "no-cache",
+            },
+        )
     return JSONResponse(
         status_code=404,
         content={"detalle": "No se encontró frontend/index.html. Use /docs para probar la API."},
@@ -316,5 +324,5 @@ def consultar_agente(datos: SolicitudAgente):
 # Se monta al FINAL para que las rutas de la API tengan prioridad.
 # Así index.html puede usar rutas relativas ("estilos.css", "app.js") tanto
 # servido desde http://127.0.0.1:8000/ como abierto directamente desde el disco.
-if os.path.isdir(RUTA_FRONTEND):
-    app.mount("/", StaticFiles(directory=RUTA_FRONTEND), name="frontend")
+if RUTA_FRONTEND.is_dir():
+    app.mount("/", StaticFiles(directory=str(RUTA_FRONTEND)), name="frontend")

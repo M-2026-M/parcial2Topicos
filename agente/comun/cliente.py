@@ -148,9 +148,24 @@ class ClienteLLM:
             if any(ind in mensaje for ind in _INDICADORES_CUOTA_DIARIA):
                 return False, False
             return True, False
-        if codigo in (500, 502, 503, 504) or "unavailable" in mensaje or "503" in mensaje:
+        if (
+            codigo in (500, 502, 503, 504)
+            or any(
+                marca in mensaje
+                for marca in ("unavailable", "503", "high demand", "no capacity available", "overloaded")
+            )
+        ):
             return True, False
         return False, False
+
+    def _es_error_saturacion(self, error: BaseException) -> bool:
+        """Detecta errores 503 / saturación de capacidad en el modelo principal."""
+        codigo = getattr(error, "code", None)
+        mensaje = str(error).lower()
+        return codigo == 503 or any(
+            marca in mensaje
+            for marca in ("503", "unavailable", "high demand", "no capacity available", "overloaded")
+        )
 
     def _traducir_herramientas(self, herramientas: list[dict] | None) -> list[types.Tool] | None:
         """Traduce herramientas con `input_schema` a `types.Tool` de Gemini."""
@@ -332,38 +347,22 @@ class ClienteLLM:
             model=modelo,
         )
 
-    def completar(
+    def _completar_con_modelo(
         self,
-        mensajes: Mensajes,
-        *,
-        sistema: str | None = None,
-        herramientas: list[dict] | None = None,
-        modelo: str | None = None,
-        esfuerzo: str | None = None,
-        max_tokens: int = 8192,
+        modelo_objetivo: str,
+        contenidos: list[types.Content],
+        config_gen: types.GenerateContentConfig,
     ) -> Any:
-        """Ejecuta una llamada síncrona a Gemini con reintentos ante errores transitorios."""
-        del esfuerzo  # mantenido por compatibilidad con la interfaz del docente
-        modelo_activo = modelo or self.config.modelo
-        contenidos = self._traducir_mensajes(mensajes)
-        herramientas_gemini = self._traducir_herramientas(herramientas)
-
-        config_gen = types.GenerateContentConfig(
-            system_instruction=sistema or None,
-            tools=herramientas_gemini,
-            max_output_tokens=max_tokens,
-            temperature=0.2,
-        )
-
+        """Ejecuta `generate_content` sobre un modelo concreto aplicando reintentos."""
         ultimo_error: BaseException | None = None
         for intento in range(self.max_reintentos + 1):
             try:
                 respuesta = self._sync.models.generate_content(
-                    model=modelo_activo,
+                    model=modelo_objetivo,
                     contents=contenidos,
                     config=config_gen,
                 )
-                return self._normalizar_respuesta(modelo_activo, respuesta)
+                return self._normalizar_respuesta(modelo_objetivo, respuesta)
             except genai_errors.APIError as error:
                 ultimo_error = error
                 reintentar, _ = self._clasificar_api_error(error)
@@ -380,6 +379,43 @@ class ClienteLLM:
         if ultimo_error is not None:  # pragma: no cover
             raise ultimo_error
         raise RuntimeError("No se obtuvo respuesta del modelo Gemini.")
+
+    def completar(
+        self,
+        mensajes: Mensajes,
+        *,
+        sistema: str | None = None,
+        herramientas: list[dict] | None = None,
+        modelo: str | None = None,
+        esfuerzo: str | None = None,
+        max_tokens: int = 8192,
+    ) -> Any:
+        """Ejecuta una llamada síncrona a Gemini con reintentos y fallback ante 503."""
+        del esfuerzo  # mantenido por compatibilidad con la interfaz del docente
+        modelo_activo = modelo or self.config.modelo
+        contenidos = self._traducir_mensajes(mensajes)
+        herramientas_gemini = self._traducir_herramientas(herramientas)
+
+        config_gen = types.GenerateContentConfig(
+            system_instruction=sistema or None,
+            tools=herramientas_gemini,
+            max_output_tokens=max_tokens,
+            temperature=0.2,
+        )
+
+        try:
+            return self._completar_con_modelo(modelo_activo, contenidos, config_gen)
+        except genai_errors.APIError as error:
+            modelo_rapido = (self.config.modelo_rapido or "").strip()
+            puede_fallback = (
+                self.config.usar_fallback
+                and bool(modelo_rapido)
+                and modelo_rapido != modelo_activo
+                and self._es_error_saturacion(error)
+            )
+            if not puede_fallback:
+                raise
+            return self._completar_con_modelo(modelo_rapido, contenidos, config_gen)
 
     def estructurado(
         self,
