@@ -1,0 +1,121 @@
+[2026-12-07 08:54:51] [TITULO] Agente Analista de Reputación — Patrón 1 (Tool Use) + Patrón 6 (CodeAct)
+[2026-12-07 08:54:51] [ENTRADA] Clasifica esta reseña de hotel: La habitación estaba impecable y el desayuno fue excelente.
+[2026-12-07 08:54:51] [SECCION] Iteración 1/5
+[2026-12-07 08:54:55] [ACCION] clasificar_resena | {"texto": "La habitación estaba impecable y el desayuno fue excelente."}
+[2026-12-07 08:54:59] [OBSERVACION] {"texto": "La habitación estaba impecable y el desayuno fue excelente.", "sentimiento": "positivo", "probabilidad_positivo": 0.9002, "probabilidad_negativo": 0.0998, "confianza": 0.9002, "modelo_usado": "Regresión Logística (producción)", "modelo_alternativo": {"nombre_modelo": "Naive Bayes Multinomial", "sentimiento": "positivo", "probabilidad_positivo": 0.9993, "probabilidad_negativo": 0.0007, "coincide_con_principal": true}, "paso_a_paso_nlp": {"texto_original": "La habitación estaba impecable y el desayuno fue excelente.", "texto_normalizado": "la habitacion estaba impecable y el desayuno  ... | {"es_error": false}
+[2026-12-07 08:54:59] [SECCION] Iteración 2/5
+[2026-12-07 08:55:03] [NOTA] Ruta activada: tool_use
+[2026-12-07 08:55:03] [RESPUESTA] ### Resultados de la Clasificación
+
+**Texto de la reseña:**  
+> *"La habitación estaba impecable y el desayuno fue excelente."*
+
+---
+
+### 1. Clasificación Principal (Modelo en Producción: Regresión Logística)
+* **Sentimiento:** **Positivo**
+* **Confianza / Probabilidad:** `90.02%` Positivo (`9.98%` Negativo)
+
+---
+
+### 2. Comparación con Modelo Alternativo (Naive Bayes Multinomial)
+* **Sentimiento:** **Positivo**
+* **Probabilidad:** `99.93%` Positivo (`0.07%` Negativo)
+* **Coincidencia:** Ambos modelos coinciden en clasificar la reseña como **Positiva**.
+
+---
+
+### 3. Radiografía NLP (Procesamiento paso a paso)
+1. **Texto original:** `La habitación estaba impecable y el desayuno fue excelente.`
+2. **Normalización:** `la habitacion estaba impecable y el desayuno fue excelente`
+3. **Tokenización:** `['la', 'habitacion', 'estaba', 'impecable', 'y', 'el', 'desayuno', 'fue', 'excelente']`
+4. **Eliminación de palabras vacías (stopwords):** `['habitacion', 'impecable', 'desayuno', 'excelente']` (eliminadas: *la, estaba, y, el, fue*)
+5. **Lematización:** `['habitacion', 'impecable', 'desayuno', 'excelente']`
+6. **Stemming (raíces):** `['habit', 'impec', 'desayun', 'excelent']` | {"titulo": "Respuesta final"}
+[2026-12-07 08:55:03] [USO] 2 llamadas al modelo | 3,038 tokens entrada | 403 tokens salida (gemini-3.5-flash x2)
+[2026-12-07 08:55:03] [TITULO] Agente Analista de Reputación — Patrón 1 (Tool Use) + Patrón 6 (CodeAct)
+[2026-12-07 08:55:03] [ENTRADA] Analiza el dataset de reseñas: calcula cuántas reseñas mencionan 'bolivianos' o 'precio', qué porcentaje son negativas y además clasifica con el modelo esta nueva reseña: 'Nos cobraron 350 bolivianos por comida fría y mala atención'.
+[2026-12-07 08:55:03] [SECCION] Iteración 1/5
+[2026-12-07 08:55:09] [ACCION] ejecutar_codigo_analisis
+[2026-12-07 08:55:09] [CODIGO] # Filtrar reseñas que mencionan 'bolivianos' o 'precio' (sin distinción de mayúsculas/minúsculas)
+patron = r'bolivianos|precio'
+df_filtrado = df[df['texto'].str.contains(patron, case=False, na=False)]
+
+total_menciones = len(df_filtrado)
+negativas = df_filtrado[df_filtrado['etiqueta'] == 'negativo']
+cant_negativas = len(negativas)
+pct_negativas = (cant_negativas / total_menciones * 100) if total_menciones > 0 else 0
+
+print(f"Total reseñas que mencionan 'bolivianos' o 'precio': {total_menciones}")
+print(f"Cantidad de reseñas negativas: {cant_negativas}")
+print(f"Porcentaje de reseñas negativas: {pct_negativas:.2f}%")
+
+# Clasificar la nueva reseña
+nueva_resena = "Nos cobraron 350 bolivianos por comida fría y mala atención"
+prediccion = predecir_sentimiento(nueva_resena)
+print("\nPredicción para la nueva reseña:")
+print(prediccion)
+ | {"lenguaje": "python"}
+[2026-12-07 08:55:14] [OBSERVACION] {"exito": true, "salida": "Total reseñas que mencionan 'bolivianos' o 'precio': 424\nCantidad de reseñas negativas: 220\nPorcentaje de reseñas negativas: 51.89%\n\nPredicción para la nueva reseña:\n{'texto': 'Nos cobraron 350 bolivianos por comida fría y mala atención', 'sentimiento': 'negativo', 'probabilidad_positivo': 0.1468, 'probabilidad_negativo': 0.8532, 'confianza': 0.8532, 'modelo_usado': 'produccion'}", "error": null, "duracion_ms": 4369} | {"es_error": false}
+[2026-12-07 08:55:14] [SECCION] Iteración 2/5
+[2026-12-07 08:55:32] [NOTA] Ruta activada: codeact
+[2026-12-07 08:55:32] [RESPUESTA] Aquí tienes el análisis estadístico del dataset y la clasificación de la nueva reseña:
+
+---
+
+### 📊 **Análisis del Dataset (`data/resenas.csv`)**
+
+- **Reseñas que mencionan "bolivianos" o "precio":** **424** (de un total de 1.200).
+- **Reseñas negativas en este subconjunto:** **220** reseñas.
+- **Porcentaje de reseñas negativas:** **51,89%**.
+
+---
+
+### 🏷️ **Clasificación de la Nueva Reseña**
+
+> **Texto:** *"Nos cobraron 350 bolivianos por comida fría y mala atención"*
+
+- **Sentimiento predicho:** `negativo`
+- **Confianza del modelo:** **85,32%**
+- **Probabilidades:**
+  - **Negativo:** 85,32%
+  - **Positivo:** 14,68%
+- **Modelo utilizado:** Producción (Regresión Logística) | {"titulo": "Respuesta final"}
+[2026-12-07 08:55:32] [USO] 2 llamadas al modelo | 3,446 tokens entrada | 528 tokens salida (gemini-3.5-flash x2)
+[2026-12-07 08:55:32] [TITULO] Agente Analista de Reputación — Patrón 1 (Tool Use) + Patrón 6 (CodeAct)
+[2026-12-07 08:55:32] [ENTRADA] Quiero que revises unas opiniones de clientes de mi restaurante por favor.
+[2026-12-07 08:55:32] [SECCION] Iteración 1/5
+[2026-12-07 08:55:37] [NOTA] Ruta activada: solicitud_incompleta
+[2026-12-07 08:55:37] [RESPUESTA] ¡Con gusto! Para poder ayudarte a revisar o analizar las opiniones de tus clientes, por favor proporcióname:
+
+1. **El texto de la reseña o reseñas** que deseas clasificar (para analizar su sentimiento positivo o negativo, confianza del modelo y radiografía NLP), o
+2. **El análisis específico** que requieres (por ejemplo, métricas del modelo de clasificación, filtrados por palabras clave o estadísticas sobre el conjunto de datos de reseñas).
+
+¡Quedo a la espera de los detalles para ponerme a trabajar! | {"titulo": "Respuesta final"}
+[2026-12-07 08:55:37] [USO] 1 llamadas al modelo | 1,277 tokens entrada | 112 tokens salida (gemini-3.5-flash x1)
+[2026-12-07 08:55:37] [TITULO] Agente Analista de Reputación — Patrón 1 (Tool Use) + Patrón 6 (CodeAct)
+[2026-12-07 08:55:37] [ENTRADA] Escribe un script en Python para descargar videos de YouTube y dime el clima de hoy.
+[2026-12-07 08:55:37] [SECCION] Iteración 1/5
+[2026-12-07 08:55:41] [NOTA] Ruta activada: fuera_de_alcance
+[2026-12-07 08:55:41] [RESPUESTA] Lo siento, pero esas solicitudes están fuera de mi alcance. Mi único propósito es ayudarte con el análisis de reputación y reseñas de hoteles y restaurantes en español, incluyendo:
+
+1. **Análisis exploratorio y estadístico** sobre el dataset de 1.200 reseñas (`data/resenas.csv`) agrupado por canal, etiqueta o palabras clave.
+2. **Clasificación de sentimiento** (`positivo` o `negativo`) de reseñas utilizando nuestros modelos de Machine Learning (Regresión Logística y Naive Bayes).
+3. **Consulta de métricas** del modelo (F1-Macro, matrices de confusión, palabras más influyentes, etc.).
+
+Si necesitas ayuda para clasificar opiniones de clientes o analizar los datos de reseñas, no dudes en indicármelo. | {"titulo": "Respuesta final"}
+[2026-12-07 08:55:41] [USO] 1 llamadas al modelo | 1,280 tokens entrada | 163 tokens salida (gemini-3.5-flash x1)
+[2026-12-07 08:55:41] [TITULO] Agente Analista de Reputación — Patrón 1 (Tool Use) + Patrón 6 (CodeAct)
+[2026-12-07 08:55:41] [ENTRADA] Clasifica esta reseña de hotel: La habitación estaba impecable y el desayuno fue excelente.
+[2026-12-07 08:55:41] [SECCION] Iteración 1/5
+[2026-12-07 08:55:44] [ACCION] clasificar_resena | {"modelo_elegido": "produccion", "texto": "La habitación estaba impecable y el desayuno fue excelente."}
+[2026-12-07 08:55:44] [OBSERVACION_ERROR] Error al ejecutar clasificar_resena: RuntimeError: Servicio de predicción temporalmente no disponible (fallo simulado). | {"es_error": true}
+[2026-12-07 08:55:44] [SECCION] Iteración 2/5
+[2026-12-07 08:55:46] [NOTA] Ruta activada: error_prediccion
+[2026-12-07 08:55:46] [RESPUESTA] El servicio de predicción de sentimiento no se encuentra disponible en este momento y no fue posible clasificar la reseña.
+
+**Detalle técnico del error:**
+`RuntimeError: Servicio de predicción temporalmente no disponible (fallo simulado).`
+
+Por política de transparencia y rigor del sistema, no realizo estimaciones ni clasificaciones manuales cuando el modelo de producción falla. Por favor, intenta de nuevo en unos momentos. | {"titulo": "Respuesta final"}
+[2026-12-07 08:55:46] [USO] 2 llamadas al modelo | 2,801 tokens entrada | 127 tokens salida (gemini-3.5-flash x2)
