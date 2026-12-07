@@ -487,6 +487,169 @@ function mostrarErrores(errores) {
 }
 
 // --------------------------------------------------------------------------
+// SECCIÓN 5: ASISTENTE AGÉNTICO (POST /agente)
+// --------------------------------------------------------------------------
+
+const EJEMPLOS_AGENTE = {
+  "1": {
+    solicitud: "Clasifica esta reseña de hotel: La habitación estaba impecable y el desayuno fue excelente.",
+    simularFallo: false
+  },
+  "2": {
+    solicitud: "Analiza el dataset de reseñas: calcula cuántas reseñas mencionan 'bolivianos' o 'precio', qué porcentaje son negativas y además clasifica con el modelo esta nueva reseña: 'Nos cobraron 350 bolivianos por comida fría y mala atención'.",
+    simularFallo: false
+  },
+  "3": {
+    solicitud: "Quiero que revises unas opiniones de clientes de mi restaurante por favor.",
+    simularFallo: false
+  },
+  "4": {
+    solicitud: "Escribe un script en Python para descargar videos de YouTube y dime el clima de hoy.",
+    simularFallo: false
+  },
+  "5": {
+    solicitud: "Clasifica esta reseña de hotel: La habitación estaba impecable y el desayuno fue excelente.",
+    simularFallo: true
+  }
+};
+
+function actualizarContadorAgente() {
+  const texto = document.getElementById("solicitud-agente").value;
+  document.getElementById("contador-agente").textContent = `${texto.length} / 2000 caracteres`;
+}
+
+/** Renderiza Markdown básico en JS puro escapando primero todo HTML potencialmente inseguro. */
+function renderizarMarkdownSeguro(texto) {
+  const seguro = escaparHtml(texto || "");
+  const bloquesCodigo = [];
+  const conMarcadores = seguro.replace(/```(?:[a-zA-Z0-9_+-]+)?\n([\s\S]*?)```/g, (_, codigo) => {
+    const idx = bloquesCodigo.length;
+    bloquesCodigo.push(`<pre><code>${codigo}</code></pre>`);
+    return `@@BLOQUE_CODIGO_${idx}@@`;
+  });
+
+  const aplicarEnLinea = linea => linea
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
+  const lineas = conMarcadores.split(/\r?\n/);
+  const salida = [];
+  let enLista = false;
+
+  for (const linea of lineas) {
+    const trimmed = linea.trim();
+    if (!trimmed) {
+      if (enLista) { salida.push("</ul>"); enLista = false; }
+      continue;
+    }
+    if (/^@@BLOQUE_CODIGO_\d+@@$/.test(trimmed)) {
+      if (enLista) { salida.push("</ul>"); enLista = false; }
+      salida.push(trimmed);
+      continue;
+    }
+    const encabezado = trimmed.match(/^(#{1,4})\s+(.*)$/);
+    if (encabezado) {
+      if (enLista) { salida.push("</ul>"); enLista = false; }
+      const nivel = Math.min(encabezado[1].length + 1, 5);
+      salida.push(`<h${nivel}>${aplicarEnLinea(encabezado[2])}</h${nivel}>`);
+      continue;
+    }
+    const itemLista = trimmed.match(/^[-*•]\s+(.*)$/);
+    if (itemLista) {
+      if (!enLista) { salida.push("<ul>"); enLista = true; }
+      salida.push(`<li>${aplicarEnLinea(itemLista[1])}</li>`);
+      continue;
+    }
+    if (enLista) { salida.push("</ul>"); enLista = false; }
+    salida.push(`<p>${aplicarEnLinea(trimmed)}</p>`);
+  }
+  if (enLista) salida.push("</ul>");
+
+  let html = salida.join("\n");
+  bloquesCodigo.forEach((bloque, idx) => {
+    html = html.replace(`@@BLOQUE_CODIGO_${idx}@@`, bloque);
+  });
+  return html;
+}
+
+function claseBadgeRuta(ruta) {
+  if (ruta === "error_prediccion") return "insignia-negativo";
+  if (ruta === "fuera_de_alcance" || ruta === "solicitud_incompleta") return "insignia-duda";
+  if (ruta.includes("codeact")) return "insignia-codeact";
+  return "insignia-positivo";
+}
+
+function mostrarResultadoAgente(datos) {
+  mostrarElemento("resultado-agente", true);
+
+  document.getElementById("agente-badges-ruta").innerHTML =
+    `<span class="insignia ${claseBadgeRuta(datos.ruta)}">${escaparHtml(datos.ruta)}</span>`;
+
+  const herramientas = datos.herramientas_usadas || [];
+  document.getElementById("agente-badges-herramientas").innerHTML = herramientas.length > 0
+    ? herramientas.map(h => `<span class="insignia insignia-herramienta">${escaparHtml(h)}</span>`).join("")
+    : '<span class="texto-tenue">Ninguna (respuesta directa del modelo)</span>';
+
+  if (datos.error) {
+    mostrarError("agente-alerta-error", `⚠️ Error reportado: ${datos.error}`);
+  } else {
+    ocultarError("agente-alerta-error");
+  }
+
+  document.getElementById("agente-respuesta-md").innerHTML = renderizarMarkdownSeguro(datos.respuesta);
+
+  const bloqueCodeAct = document.getElementById("agente-bloque-codeact");
+  if (datos.codigo_ejecutado) {
+    bloqueCodeAct.classList.remove("oculto");
+    bloqueCodeAct.open = true;
+    document.getElementById("agente-codigo-python").textContent = datos.codigo_ejecutado;
+    document.getElementById("agente-salida-codigo").textContent =
+      datos.salida_codigo || "(sin salida impresa)";
+  } else {
+    bloqueCodeAct.classList.add("oculto");
+    bloqueCodeAct.open = false;
+  }
+
+  const traza = datos.traza || [];
+  document.getElementById("agente-traza-total").textContent = traza.length;
+  document.getElementById("agente-lista-traza").innerHTML = traza.map(ev => {
+    const esError = String(ev.tipo || "").includes("error");
+    return `<div class="item-traza ${esError ? "item-traza-error" : ""}">
+      <span class="traza-meta">[${escaparHtml(ev.timestamp || "")}] [${escaparHtml(ev.tipo || "")}]</span>
+      <span>${escaparHtml(ev.mensaje || "")}</span>
+    </div>`;
+  }).join("");
+}
+
+async function consultarAgente() {
+  const solicitud = document.getElementById("solicitud-agente").value;
+  const simularFallo = document.getElementById("simular-fallo-agente").checked;
+  const boton = document.getElementById("boton-consultar-agente");
+  const textoBoton = document.getElementById("texto-boton-agente");
+  const spinner = document.getElementById("spinner-agente");
+
+  ocultarError("mensaje-error-agente");
+  boton.disabled = true;
+  spinner.classList.remove("oculto");
+  textoBoton.textContent = "Consultando Agente...";
+
+  try {
+    const resultado = await llamarApi("/agente", {
+      method: "POST",
+      body: JSON.stringify({ solicitud: solicitud, simular_fallo: simularFallo })
+    });
+    mostrarResultadoAgente(resultado);
+  } catch (error) {
+    mostrarError("mensaje-error-agente", `⚠️ ${error.message}`);
+  } finally {
+    boton.disabled = false;
+    spinner.classList.add("oculto");
+    textoBoton.textContent = "Consultar Agente";
+  }
+}
+
+// --------------------------------------------------------------------------
 // INICIALIZACIÓN DE EVENTOS
 // --------------------------------------------------------------------------
 
@@ -529,6 +692,27 @@ function inicializarAplicacion() {
   });
   document.getElementById("archivo-lote").addEventListener("change", leerArchivoLote);
   document.getElementById("boton-analizar-lote").addEventListener("click", analizarLote);
+
+  const areaAgente = document.getElementById("solicitud-agente");
+  areaAgente.addEventListener("input", actualizarContadorAgente);
+  document.querySelectorAll(".boton-ejemplo-agente").forEach(boton => {
+    boton.addEventListener("click", () => {
+      const escenario = EJEMPLOS_AGENTE[boton.dataset.escenario];
+      if (!escenario) return;
+      areaAgente.value = escenario.solicitud;
+      document.getElementById("simular-fallo-agente").checked = Boolean(escenario.simularFallo);
+      actualizarContadorAgente();
+      ocultarError("mensaje-error-agente");
+    });
+  });
+  document.getElementById("boton-consultar-agente").addEventListener("click", consultarAgente);
+  document.getElementById("boton-limpiar-agente").addEventListener("click", () => {
+    areaAgente.value = "";
+    document.getElementById("simular-fallo-agente").checked = false;
+    actualizarContadorAgente();
+    ocultarError("mensaje-error-agente");
+    mostrarElemento("resultado-agente", false);
+  });
 
   consultarEstado();
   cargarMetricas();

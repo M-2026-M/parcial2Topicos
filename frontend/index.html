@@ -32,6 +32,7 @@
       <a href="#seccion-radiografia">2. Radiografía NLP</a>
       <a href="#seccion-lote">3. Predicción por lotes</a>
       <a href="#seccion-metricas">4. Métricas y modelos</a>
+      <a href="#seccion-agente">5. Asistente Agéntico</a>
     </nav>
   </header>
 
@@ -255,6 +256,93 @@
             <tbody id="cuerpo-tabla-errores"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- SECCIÓN 5: ASISTENTE AGÉNTICO (POST /agente)                         -->
+    <!-- ==================================================================== -->
+    <section id="seccion-agente" class="seccion">
+      <h2 class="titulo-seccion"><span class="numero-seccion">5</span> Asistente Agéntico</h2>
+      <p class="texto-tenue">
+        Combina dos patrones sin frameworks: <strong>Tool Use</strong> (clasificación y métricas reales del primer parcial)
+        + <strong>CodeAct en entorno aislado</strong> (análisis Python con <code>pandas</code> y <code>predecir_sentimiento()</code> sobre las 1.200 reseñas).
+      </p>
+
+      <div class="tarjeta">
+        <label for="solicitud-agente" class="etiqueta-campo">Consulta en lenguaje natural para el Agente</label>
+        <textarea id="solicitud-agente" class="area-texto" rows="4" maxlength="2000"
+          placeholder="Ej.: Analiza cuántas reseñas mencionan 'bolivianos' o clasifica una reseña concreta..."></textarea>
+        <div class="contador" id="contador-agente">0 / 2000 caracteres</div>
+
+        <p class="etiqueta-campo">Escenarios de demostración (1 clic)</p>
+        <div class="botones-ejemplo">
+          <button type="button" class="boton-ejemplo ejemplo-positivo boton-ejemplo-agente" data-escenario="1">
+            1. Tool Use (clasificar reseña)
+          </button>
+          <button type="button" class="boton-ejemplo ejemplo-agente-codeact boton-ejemplo-agente" data-escenario="2">
+            2. CodeAct (dataset + predicción)
+          </button>
+          <button type="button" class="boton-ejemplo ejemplo-dificil boton-ejemplo-agente" data-escenario="3">
+            3. Solicitud incompleta
+          </button>
+          <button type="button" class="boton-ejemplo ejemplo-negativo boton-ejemplo-agente" data-escenario="4">
+            4. Fuera de alcance
+          </button>
+          <button type="button" class="boton-ejemplo ejemplo-negativo boton-ejemplo-agente" data-escenario="5">
+            5. Fallo simulado (resiliencia)
+          </button>
+        </div>
+
+        <label class="casilla-fallo">
+          <input type="checkbox" id="simular-fallo-agente">
+          <span>Simular fallo del servicio de predicción</span>
+        </label>
+
+        <div id="mensaje-error-agente" class="mensaje-error oculto"></div>
+
+        <div class="acciones">
+          <button type="button" id="boton-consultar-agente" class="boton-principal">
+            <span id="spinner-agente" class="spinner oculto" aria-hidden="true"></span>
+            <span id="texto-boton-agente">Consultar Agente</span>
+          </button>
+          <button type="button" id="boton-limpiar-agente" class="boton-secundario">Limpiar</button>
+        </div>
+      </div>
+
+      <div id="resultado-agente" class="tarjeta oculto">
+        <div class="cabecera-resultado-agente">
+          <div>
+            <span class="etiqueta-campo" style="margin-top:0">Ruta / Patrón activado</span>
+            <div id="agente-badges-ruta" class="contenedor-badges"></div>
+          </div>
+          <div>
+            <span class="etiqueta-campo" style="margin-top:0">Herramientas ejecutadas</span>
+            <div id="agente-badges-herramientas" class="contenedor-badges"></div>
+          </div>
+        </div>
+
+        <div id="agente-alerta-error" class="mensaje-error oculto"></div>
+
+        <div class="caja-respuesta-agente">
+          <p class="etiqueta-campo">Respuesta del Agente</p>
+          <div id="agente-respuesta-md" class="respuesta-markdown"></div>
+        </div>
+
+        <details id="agente-bloque-codeact" class="desplegable-agente oculto">
+          <summary>Código Python ejecutado (CodeAct) y salida estándar (<code>stdout</code>)</summary>
+          <div class="cuerpo-desplegable">
+            <p class="etiqueta-campo">Script Python generado por el agente</p>
+            <pre id="agente-codigo-python" class="bloque-codigo"></pre>
+            <p class="etiqueta-campo">Salida estándar (stdout)</p>
+            <pre id="agente-salida-codigo" class="bloque-codigo bloque-salida"></pre>
+          </div>
+        </details>
+
+        <details id="agente-bloque-traza" class="desplegable-agente">
+          <summary>Traza de ejecución (<span id="agente-traza-total">0</span> eventos registrados)</summary>
+          <div id="agente-lista-traza" class="lista-traza"></div>
+        </details>
       </div>
     </section>
   </main>

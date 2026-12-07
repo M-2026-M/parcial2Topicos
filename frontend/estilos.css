@@ -206,3 +206,107 @@ code { background: var(--color-indigo-claro); color: var(--color-indigo); paddin
   .etiqueta-sentimiento { font-size: 2rem; }
 }
 
+/* ---------------- Sección 5: Asistente Agéntico ---------------- */
+.ejemplo-agente-codeact { color: var(--color-indigo); border-color: var(--color-indigo); }
+
+.casilla-fallo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-texto);
+  cursor: pointer;
+}
+.casilla-fallo input { width: 16px; height: 16px; accent-color: var(--color-negativo); cursor: pointer; }
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: girar 0.7s linear infinite;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.cabecera-resultado-agente {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-borde);
+}
+.contenedor-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.insignia-ruta { background: var(--color-indigo-claro); color: var(--color-indigo); }
+.insignia-codeact { background: #e0f2fe; color: #0369a1; }
+.insignia-herramienta { background: #f3f4f6; color: #374151; border: 1px solid var(--color-borde); }
+
+.caja-respuesta-agente { margin-top: 14px; }
+.respuesta-markdown {
+  background: #f9fafc;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.respuesta-markdown h1, .respuesta-markdown h2, .respuesta-markdown h3, .respuesta-markdown h4 {
+  margin: 10px 0 6px;
+  color: var(--color-texto);
+}
+.respuesta-markdown p { margin: 6px 0; }
+.respuesta-markdown ul, .respuesta-markdown ol { margin: 6px 0 6px 20px; padding: 0; }
+.respuesta-markdown pre {
+  background: #1e2433;
+  color: #e5e7eb;
+  padding: 10px 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.86rem;
+}
+
+.desplegable-agente {
+  margin-top: 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: #fbfcff;
+}
+.desplegable-agente summary {
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--color-indigo);
+}
+.cuerpo-desplegable { padding: 0 14px 14px; }
+
+.bloque-codigo {
+  background: #1e2433;
+  color: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  margin: 6px 0 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bloque-salida { background: #0f172a; color: #a7f3d0; }
+
+.lista-traza { padding: 0 14px 14px; display: grid; gap: 6px; }
+.item-traza {
+  font-size: 0.84rem;
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-left: 3px solid var(--color-indigo);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.item-traza-error { border-left-color: var(--color-negativo); background: #fffafa; }
+.traza-meta { font-family: Consolas, monospace; font-size: 0.78rem; color: var(--color-tenue); margin-right: 6px; }
+
+

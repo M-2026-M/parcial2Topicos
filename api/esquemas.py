@@ -161,3 +161,48 @@ class RespuestaEstado(BaseModel):
     modelo_en_produccion: Optional[str] = None
     modelos_disponibles: list[str]
     total_resenas_dataset: int
+
+
+# ==============================================================================
+# ESQUEMAS DEL AGENTE IA (SEGUNDO PARCIAL)
+# ==============================================================================
+
+class SolicitudAgente(BaseModel):
+    """Solicitud para consultar al Agente Analista de Reputación (Tool Use + CodeAct)."""
+    solicitud: str = Field(
+        ...,
+        description="Consulta en español para el agente (entre 3 y 2000 caracteres).",
+        examples=["Clasifica esta reseña de hotel: La habitación estaba impecable y el desayuno fue excelente."],
+    )
+    simular_fallo: bool = Field(
+        False,
+        description="Si es True, simula un fallo del servicio de predicción ML para probar resiliencia.",
+    )
+
+    @field_validator("solicitud")
+    @classmethod
+    def validar_solicitud(cls, valor: str) -> str:
+        if valor is None or not valor.strip():
+            raise ValueError("La solicitud para el agente no puede estar vacía ni contener solo espacios.")
+        texto = valor.strip()
+        if len(texto) < LONGITUD_MINIMA:
+            raise ValueError(
+                f"La solicitud es demasiado corta: debe tener al menos {LONGITUD_MINIMA} caracteres reales."
+            )
+        if len(texto) > LONGITUD_MAXIMA:
+            raise ValueError(
+                f"La solicitud es demasiado larga: el máximo permitido es {LONGITUD_MAXIMA} caracteres "
+                f"(se recibieron {len(texto)})."
+            )
+        return texto
+
+
+class RespuestaAgente(BaseModel):
+    """Respuesta estructurada de POST /agente."""
+    respuesta: str
+    ruta: str
+    herramientas_usadas: list[str]
+    codigo_ejecutado: Optional[str] = None
+    salida_codigo: Optional[str] = None
+    error: Optional[str] = None
+    traza: list[dict]

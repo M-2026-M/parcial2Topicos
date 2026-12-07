@@ -27,12 +27,17 @@ if RUTA_RAIZ not in sys.path:
     sys.path.insert(0, RUTA_RAIZ)
 
 from src.nlp.limpieza_texto import procesar_paso_a_paso  # noqa: E402
+from agente.comun.config import ErrorConfiguracion  # noqa: E402
+from agente.comun.traza import Traza  # noqa: E402
+from agente.orquestador import AgenteCodeActResenas  # noqa: E402
 from api.esquemas import (  # noqa: E402
     SolicitudPrediccion,
     SolicitudLote,
+    SolicitudAgente,
     RespuestaPrediccion,
     RespuestaLote,
     RespuestaEstado,
+    RespuestaAgente,
 )
 
 RUTA_MODELOS = os.path.join(RUTA_RAIZ, "src", "models")
@@ -280,6 +285,28 @@ def predecir_lote(solicitud: SolicitudLote):
             "porcentaje_positivas": round(100 * cantidad_positivas / total, 2),
         },
     }
+
+
+@app.post("/agente", response_model=RespuestaAgente, tags=["Agente IA"])
+@app.post("/agent", response_model=RespuestaAgente, tags=["Agente IA"], include_in_schema=False)
+def consultar_agente(datos: SolicitudAgente):
+    """Ejecuta de forma síncrona el Agente Analista de Reputación (Tool Use + CodeAct)."""
+    try:
+        agente = AgenteCodeActResenas(
+            traza=Traza(activa=False),
+            simular_fallo=datos.simular_fallo,
+        )
+        return agente.responder(datos.solicitud)
+    except ErrorConfiguracion as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Agente no disponible por falta de configuración de Gemini: {error}",
+        )
+    except Exception as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Error al comunicarse con el servicio del agente Gemini: {type(error).__name__}: {error}",
+        )
 
 
 
