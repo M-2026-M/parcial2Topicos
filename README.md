@@ -195,3 +195,55 @@ Devuelve el contenido completo de `src/models/metricas.json`: métricas de la Es
 | **1** | `MultinomialNB` | `alpha=0.1`, `ngram_range=(1, 2)` | `0.9927` | `0.9958` | `0.9958` |
 | **2** | **`LogisticRegression` (Producción)** | **`C=5.0`, `ngram_range=(1, 2)`** | **`0.9958`** | **`0.9917`** | **`0.9917`** |
 
+---
+
+## 6. Segundo Parcial: Agente Analista de Reputación (Tool Use + CodeAct)
+
+Extensión individual desarrollada por **Maria Montano Flores (`M-2026-M`)** sobre el commit base `96f4edf` (cierre del primer parcial `5f8d248`), tomando como referencia arquitectónica sin frameworks [`kenjikv/patrones-agenticos`](https://github.com/kenjikv/patrones-agenticos) adaptada a **Google Gemini (`google-genai`)**.
+
+### 6.1. Patrones Agénticos Combinados
+- **Patrón 1 — Tool Use (`clasificar_resena`, `consultar_metricas_modelo`):** Conecta directamente al LLM con los pipelines `.joblib` reales del primer parcial (`Regresión Logística` y `Naive Bayes Multinomial`), la radiografía NLP de 6 pasos (`src/nlp/limpieza_texto.py`) y las métricas de `src/models/metricas.json`.
+- **Patrón 6 — CodeAct (`ejecutar_codigo_analisis`):** Permite al LLM generar y ejecutar código Python en un **sandbox aislado** (`agente/sandbox_python.py`) con validación estática AST (lista blanca de librerías de análisis y bloqueo de módulos/funciones peligrosas) y ejecución en subproceso `python -I` con `timeout=10` s. Precarga `df` (`data/resenas.csv`, 1.200 filas x 4 columnas: `id`, `texto`, `etiqueta`, `canal`), `pd`, `np`, `math`, `statistics`, `json`, `re`, `collections` y `predecir_sentimiento(texto)`.
+- **Reglas del Harness (`agente/orquestador.py`):** Tope estricto `MAX_ITERACIONES = 5`, captura de excepciones por herramienta (`try/except`), preservación de `thought_signature` entre turnos, reintentos ante fallos transitorios de red/API, trazabilidad UTF-8 en `agente/logs/ejecucion.log` y prohibición estricta de inventar predicciones cuando falla el modelo.
+
+### 6.2. Configuración de `.env`
+Copie `.env.example` como `.env` en la raíz del repositorio y complete su clave de Google AI Studio (nunca suba `.env` al repositorio):
+
+```env
+GEMINI_API_KEY=tu_api_key_de_google_ai_studio
+MODELO=gemini-3.5-flash
+MODELO_RAPIDO=gemini-3.1-flash-lite
+```
+
+### 6.3. Comandos de Ejecución y Pruebas
+```powershell
+# 1. Instalar dependencias (incluye google-genai y python-dotenv)
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. Ejecutar batería oficial de los 5 escenarios del agente
+.\.venv\Scripts\python.exe -m agente.main --test
+
+# 3. Ejecutar el agente en modo interactivo por consola
+.\.venv\Scripts\python.exe -m agente.main
+
+# 4. Levantar API FastAPI + Frontend (pestaña "5. Asistente Agéntico")
+.\.venv\Scripts\uvicorn.exe api.main:app --reload
+
+# 5. Ejecutar toda la suite de pruebas (10 originales + 19 del agente = 29 passed)
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+### 6.4. Nuevo Endpoint `POST /agente` *(alias: `POST /agent`)*
+Ejecuta de forma síncrona a `AgenteCodeActResenas` y expone los resultados en la pestaña **5. Asistente Agéntico** del frontend (`http://127.0.0.1:8000/#seccion-agente`).
+
+**Solicitud (`application/json`):**
+```json
+{
+  "solicitud": "Clasifica esta reseña de hotel: La habitación estaba impecable y el desayuno fue excelente.",
+  "simular_fallo": false
+}
+```
+
+**Respuesta (`200 OK`):** Devuelve `respuesta`, `ruta` (`tool_use`, `codeact`, `codeact+tool_use`, `solicitud_incompleta`, `fuera_de_alcance`, `error_prediccion`), `herramientas_usadas`, `codigo_ejecutado`, `salida_codigo`, `error` y `traza`. Ante falta de configuración o error de Gemini devuelve `503` estructurado.
+
+
