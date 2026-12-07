@@ -35,7 +35,7 @@
       "f1_macro": 0.3333,
       "precision_macro": 0.25,
       "exhaustividad_recall_macro": 0.5,
-      "tiempo_entrenamiento_segundos": 0.1785,
+      "tiempo_entrenamiento_segundos": 2.1787,
       "matriz_confusion": [
         [
           120,
@@ -59,7 +59,7 @@
       "f1_macro": 0.9958,
       "precision_macro": 0.9959,
       "exhaustividad_recall_macro": 0.9958,
-      "tiempo_entrenamiento_segundos": 5.9381,
+      "tiempo_entrenamiento_segundos": 65.7949,
       "matriz_confusion": [
         [
           120,
@@ -83,7 +83,7 @@
       "f1_macro": 0.9917,
       "precision_macro": 0.9918,
       "exhaustividad_recall_macro": 0.9917,
-      "tiempo_entrenamiento_segundos": 6.0315,
+      "tiempo_entrenamiento_segundos": 68.3818,
       "matriz_confusion": [
         [
           120,
@@ -142,11 +142,11 @@
           "peso": 1.312
         },
         {
-          "termino": "duda",
+          "termino": "sin duda",
           "peso": 1.278
         },
         {
-          "termino": "sin duda",
+          "termino": "duda",
           "peso": 1.278
         },
         {
@@ -248,22 +248,22 @@
           "diferencia_log": 4.945
         },
         {
+          "termino": "visita",
+          "log_probabilidad": -5.518,
+          "diferencia_log": 4.717
+        },
+        {
+          "termino": "quedar",
+          "log_probabilidad": -5.518,
+          "diferencia_log": 4.717
+        },
+        {
           "termino": "fascinado visita",
           "log_probabilidad": -5.518,
           "diferencia_log": 4.717
         },
         {
           "termino": "fascinado",
-          "log_probabilidad": -5.518,
-          "diferencia_log": 4.717
-        },
-        {
-          "termino": "amigo",
-          "log_probabilidad": -5.518,
-          "diferencia_log": 4.717
-        },
-        {
-          "termino": "visita",
           "log_probabilidad": -5.518,
           "diferencia_log": 4.717
         }
@@ -315,7 +315,7 @@
           "diferencia_log": -4.658
         },
         {
-          "termino": "sopa",
+          "termino": "carne",
           "log_probabilidad": -5.54,
           "diferencia_log": -4.65
         },
@@ -325,7 +325,7 @@
           "diferencia_log": -4.65
         },
         {
-          "termino": "carne",
+          "termino": "sopa",
           "log_probabilidad": -5.54,
           "diferencia_log": -4.65
         }
